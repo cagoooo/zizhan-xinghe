@@ -405,6 +405,54 @@
       }
     }
 
+    /* ===================== 平板與手機觸控體驗（2026-12-01） ===================== */
+    button { touch-action: manipulation; }          /* 連點按鈕不會被當成「點兩下放大」 */
+    .touch-act {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      user-select: none; -webkit-user-select: none; transition: transform .08s, filter .08s, opacity .2s;
+    }
+    .touch-act .ta-glyph { font-size: 1.75em; font-weight: 900; line-height: 1; }
+    .touch-act .ta-cap { font-size: 0.95em; font-weight: 700; }
+    .touch-act.is-pressed, #btn-touch-pause.is-pressed { transform: scale(0.94); filter: brightness(1.3); }
+    .touch-act.is-charging { opacity: 0.6; filter: saturate(0.6); }
+    @media (hover: none), (pointer: coarse) {
+      .kbd, .kbd-only { display: none !important; }  /* 觸控裝置不顯示鍵盤快捷鍵 */
+      #mobile-controls .touch-act { min-height: 60px; font-size: 16px; }
+      /* 觸控裝置沒有下方「捕獲」鍵（改用大按鈕），快捷列剛好排滿：手機 3×2、平板一排 6 格 */
+      #btn-fullscreen { grid-column: auto !important; }
+    }
+    @media (min-width: 640px) and ((hover: none) or (pointer: coarse)) {
+      #game-wrapper > footer { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+    }
+    /* 平板直放：下方空間多，按鈕加高，拇指好按 */
+    @media (orientation: portrait) and (min-width: 600px) and (pointer: coarse) {
+      #mobile-controls .touch-act { min-height: 96px; font-size: 18px; }
+      #mobile-controls .touch-act .ta-glyph { font-size: 40px; }
+    }
+    /* 平板橫放：畫布依螢幕高度縮放，按鈕列與快捷列都放得下，整頁不用捲動 */
+    @media (orientation: landscape) and (min-height: 521px) and (pointer: coarse) {
+      #canvas-container { width: min(100%, calc((100dvh - 214px) * 16 / 9)); margin-left: auto; margin-right: auto; }
+      #mobile-controls, #game-wrapper > footer { width: min(100%, max(640px, calc((100dvh - 214px) * 16 / 9))); margin-left: auto; margin-right: auto; }
+    }
+    /* 橫放手機：兩側按鈕改成「大字＋小說明」上下排，字不會擠出按鈕 */
+    @media (orientation: landscape) and (max-height: 520px) {
+      #mobile-controls .touch-act { flex-direction: column; gap: 2px; min-height: 84px; font-size: 13px; }
+      #mobile-controls .touch-act .ta-glyph { font-size: 30px; }
+      body.in-game #game-wrapper > footer { display: none; } /* 遊戲中藏起快捷列（音效、全螢幕都在暫停選單） */
+      body.in-game { overflow: hidden; }
+    }
+    /* 小螢幕開始畫面：「出擊」固定在畫面底部，不用往下捲才找得到 */
+    @media (max-width: 767px), (max-height: 520px) {
+      #overlay-title { padding-bottom: 88px !important; }
+      #title-actions {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; justify-content: center;
+        padding: 14px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+        background: linear-gradient(180deg, rgba(2, 6, 23, 0) 0%, rgba(2, 6, 23, 0.94) 38%);
+      }
+      #title-actions .retro-btn { min-height: 52px; }
+      #btn-start { flex: 1 1 auto; max-width: 420px; font-size: 18px; }
+    }
+
     /* ===================== 桌機善用寬度（2026-11-27 v2） ===================== */
     /* 讓覆蓋層的字可以依「畫布寬度」放大（容器查詢） */
     #canvas-container { container-type: inline-size; container-name: stage; }
@@ -617,14 +665,14 @@
         <!-- 操作提示與出擊按鈕 -->
         <div class="w-full max-w-3xl flex flex-col sm:flex-row items-center gap-2">
           <div class="flex-1 bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1.5 text-[10px] sm:text-[11px] text-slate-300 text-left leading-snug">
-            <div class="touch-only"><span class="text-emerald-300 font-bold">📱 手指操作：</span>在畫面上拖曳移動（預設自動連射）・按住「狙」鎖定敵機・按「捕」收編副機</div>
-            <div><span class="text-cyan-300 font-bold">射擊／移動：</span>滑鼠或方向鍵/WASD・左鍵/C 射擊（F 自動連射・I 圖鑑）</div>
-            <div><span class="text-yellow-300 font-bold">狙擊雷射：</span>按住右鍵/V 停下並展開「狙」鎖定敵機，放開即射（附無敵時間）</div>
-            <div><span class="text-rose-300 font-bold">捕獲／自爆：</span>左右鍵齊按或 B 發射「捕」收編副機；再按 B/Z 自爆（最終幕需靠「究」擊破「源」）</div>
+            <div class="touch-only"><span class="text-emerald-300 font-bold">📱 手指操作：</span>手指放在戰場任何地方拖曳，戰機就跟著滑動（不會被手指擋住）・自動連射・按住「狙」鎖定敵機、放開發射・按「捕」收編副機，再按一次自爆</div>
+            <div class="kbd-only"><span class="text-cyan-300 font-bold">射擊／移動：</span>滑鼠或方向鍵/WASD・左鍵/C 射擊（F 自動連射・I 圖鑑）</div>
+            <div class="kbd-only"><span class="text-yellow-300 font-bold">狙擊雷射：</span>按住右鍵/V 停下並展開「狙」鎖定敵機，放開即射（附無敵時間）</div>
+            <div class="kbd-only"><span class="text-rose-300 font-bold">捕獲／自爆：</span>左右鍵齊按或 B 發射「捕」收編副機；再按 B/Z 自爆（最終幕需靠「究」擊破「源」）</div>
           </div>
-          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+          <div id="title-actions" class="flex items-center gap-1.5 w-full sm:w-auto">
             <button id="btn-title-dex" class="retro-btn bg-amber-900/80 text-amber-200 px-3 py-2.5 text-xs whitespace-nowrap">
-              📖 圖鑑 (I)
+              📖 圖鑑<span class="kbd"> (I)</span>
             </button>
             <button id="btn-title-fullscreen" class="retro-btn bg-slate-800 text-cyan-200 px-3 py-2.5 text-xs whitespace-nowrap">
               ⛶ 全螢幕
@@ -661,10 +709,12 @@
       <!-- 暫停畫面 -->
       <div id="overlay-pause" class="overlay hidden-el">
         <h2 class="text-4xl font-black text-cyan-300 kanji-title mb-2">暫　停</h2>
-        <p class="text-slate-400 text-xs mb-5">按 P 鍵或點擊下方按鈕繼續出擊</p>
+        <p class="text-slate-400 text-xs mb-5"><span class="kbd">按 P 鍵或</span>點下方按鈕繼續出擊</p>
         <div class="flex flex-wrap justify-center gap-2.5">
           <button id="btn-resume" class="retro-btn bg-cyan-600 text-white px-5 py-2 text-sm">繼續戰鬥</button>
           <button id="btn-pause-dex" class="retro-btn bg-amber-800 text-amber-100 px-5 py-2 text-sm">查看圖鑑</button>
+          <button id="btn-pause-mute" class="retro-btn bg-slate-800 text-slate-200 px-5 py-2 text-sm">🔊 音效</button>
+          <button id="btn-pause-fs" class="retro-btn bg-indigo-900 text-indigo-100 px-5 py-2 text-sm">⛶ 全螢幕</button>
           <button id="btn-pause-title" class="retro-btn bg-slate-700 text-slate-200 px-5 py-2 text-sm">返回標題</button>
         </div>
       </div>
@@ -707,12 +757,12 @@
 
     <!-- 觸控裝置快捷鍵列（僅在觸控螢幕顯示） -->
     <div id="mobile-controls" class="grid grid-cols-2 gap-2 text-xs">
-      <button id="btn-touch-lock" class="retro-btn bg-amber-700/90 text-amber-100 py-3">
-        🎯 按住「狙」追蹤鎖定
+      <button id="btn-touch-lock" class="retro-btn touch-act bg-amber-700/90 text-amber-100 py-3" aria-label="按住狙：追蹤鎖定">
+        <span class="ta-glyph">狙</span><span class="ta-cap">按住鎖定</span>
       </button>
       <button id="btn-touch-pause" class="retro-btn bg-slate-800/90 text-slate-100 py-2" aria-label="暫停">⏸ 暫停</button>
-      <button id="btn-touch-capture" class="retro-btn bg-rose-700/90 text-rose-100 py-3">
-        ⚡ 發射「捕」／副機自爆
+      <button id="btn-touch-capture" class="retro-btn touch-act bg-rose-700/90 text-rose-100 py-3" aria-label="捕：收編副機或自爆">
+        <span class="ta-glyph" id="ta-capture-glyph">捕</span><span class="ta-cap" id="ta-capture-cap">收編敵機</span>
       </button>
     </div>
 
@@ -722,22 +772,22 @@
         ⚡ 捕獲／自爆 (B)
       </button>
       <button id="btn-dex" class="retro-btn bg-amber-900/80 text-amber-100 py-2 px-1.5">
-        📖 圖鑑 (I)
+        📖 圖鑑<span class="kbd"> (I)</span>
       </button>
       <button id="btn-font" class="retro-btn bg-slate-800 text-cyan-200 py-2 px-1.5">
-        字型：粗黑 (T)
+        字型：粗黑<span class="kbd"> (T)</span>
       </button>
       <button id="btn-autofire" class="retro-btn bg-slate-800 text-amber-200 py-2 px-1.5">
-        自動射：開 (F)
+        自動射：開<span class="kbd"> (F)</span>
       </button>
       <button id="btn-mute" class="retro-btn bg-slate-800 text-slate-200 py-2 px-1.5">
         音效：標準
       </button>
       <button id="btn-pause" class="retro-btn bg-slate-800 text-slate-200 py-2 px-1.5">
-        暫停 (P)
+        ⏸ 暫停<span class="kbd"> (P)</span>
       </button>
       <button id="btn-fullscreen" class="retro-btn bg-indigo-900/80 text-indigo-100 py-2 px-1.5 col-span-3 sm:col-span-1">
-        ⛶ 全螢幕 (M)
+        ⛶ 全螢幕<span class="kbd"> (M)</span>
       </button>
     </footer>
   </div>
@@ -791,6 +841,12 @@
       { name: '圓體', family: '"Zen Maru Gothic", "Noto Sans TC", sans-serif', weight: '900' }
     ];
     let currentFontIdx = 0;
+
+    // 觸控裝置（手機、平板）：顯示觸控說明、藏起鍵盤快捷鍵
+    const IS_TOUCH = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+    // 短震動回饋（Android 支援；iPhone 不支援時自動略過）
+    const touchDrag = { id: null, dx: 0, dy: 0, lastX: 0, lastY: 0, lastTouch: -9999 };
+    function buzz(ms) { if (IS_TOUCH && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
 
     function getFont(size) {
       const f = FONTS[currentFontIdx];
@@ -1150,7 +1206,7 @@
 
       const capEl = document.getElementById('hud-capture');
       if (game.option) {
-        capEl.textContent = `副機「${game.option.char}」(按B自爆)`;
+        capEl.textContent = `副機「${game.option.char}」(${IS_TOUCH ? '點捕自爆' : '按B自爆'})`;
         capEl.className = 'text-amber-300 font-bold';
       } else if (game.captureGauge >= 100) {
         capEl.textContent = '捕獲 可';
@@ -1158,6 +1214,15 @@
       } else {
         capEl.textContent = `充能 ${Math.floor(game.captureGauge)}%`;
         capEl.className = 'text-rose-400 font-bold';
+      }
+
+      // 觸控「捕」按鈕：顯示目前能做什麼（收編／充能中／副機自爆）
+      const capBtn = document.getElementById('btn-touch-capture');
+      if (capBtn) {
+        const g = document.getElementById('ta-capture-glyph'), c = document.getElementById('ta-capture-cap');
+        if (game.option) { g.textContent = game.option.char; c.textContent = '副機自爆'; capBtn.classList.remove('is-charging'); }
+        else if (game.captureGauge >= 100) { g.textContent = '捕'; c.textContent = '收編敵機'; capBtn.classList.remove('is-charging'); }
+        else { g.textContent = '捕'; c.textContent = `充能 ${Math.floor(game.captureGauge)}%`; capBtn.classList.add('is-charging'); }
       }
 
       document.getElementById('hud-power').textContent =
@@ -1614,6 +1679,7 @@
         const dmg = isMegaBomb ? 34 : 22;
 
         sfx.bomb();
+        buzz(70);
         const inv = Math.round(68 * DIFFICULTIES[game.difficulty].invulnMult);
         game.player.invuln = Math.max(game.player.invuln, inv);
         game.shake = 20;
@@ -1686,6 +1752,7 @@
       sfx.captured();
       spawnFloatingText(enemy.x, enemy.y - 24, `捕獲「${enemy.char}」！`, '#34d399', 22, 60);
       spawnKanjiExplosion(enemy.x, enemy.y, 10, ['捕', '獲'], ['#34d399', '#38bdf8'], 24);
+      buzz(35);
       updateHUD();
       return true;
     }
@@ -2129,6 +2196,7 @@
         game.shake = 26;
         addScore(6000 * game.stage * (fromLaser ? game.medalMult : 1));
         spawnKanjiExplosion(b.x, b.y, 48, ['爆', '破', '滅', '炎'], ['#fde047', '#fb923c', '#f43f5e', '#ffffff'], 46);
+        buzz([80, 50, 160]);
         game.eBullets = [];
         if (b.stage === 8) game.trueEnding = true;
         game.lockOn.targets = game.lockOn.targets.filter(t => t !== b);
@@ -2371,6 +2439,7 @@
       sfx.hurt();
       game.shake = 16;
       spawnKanjiExplosion(game.player.x, game.player.y, 18, ['痛', '墜', '爆'], ['#f43f5e', '#fde047', '#ffffff'], 32);
+      buzz([60, 40, 90]);
       game.eBullets = [];
       game.player.invuln = 125;
       if (game.doubleLv > 1) game.doubleLv--;
@@ -2444,6 +2513,9 @@
           const len = Math.hypot(dx, dy);
           game.lockOn.x += (dx / len) * lockSpd;
           game.lockOn.y += (dy / len) * lockSpd;
+        } else if (touchDrag.dx || touchDrag.dy) {
+          game.lockOn.x += touchDrag.dx * 1.15;   // 手指滑多少，狙游標就移多少
+          game.lockOn.y += touchDrag.dy * 1.15;
         } else if (game.mouse.active) {
           game.lockOn.x += (game.mouse.x - game.lockOn.x) * 0.45;
           game.lockOn.y += (game.mouse.y - game.lockOn.y) * 0.45;
@@ -2475,6 +2547,10 @@
           game.player.x += (dx / len) * spd;
           game.player.y += (dy / len) * spd;
           game.mouse.active = false;
+        } else if (touchDrag.dx || touchDrag.dy) {
+          // 觸控：戰機跟著手指「滑動的距離」移動，手指放在哪裡都行，不會擋住戰機
+          game.player.x += touchDrag.dx;
+          game.player.y += touchDrag.dy;
         } else if (game.mouse.active) {
           game.player.x += (game.mouse.x - game.player.x) * 0.48;
           game.player.y += (game.mouse.y - game.player.y) * 0.48;
@@ -2489,6 +2565,9 @@
           game.player.moveDirY = mvy / l;
         }
       }
+
+      touchDrag.dx = 0;
+      touchDrag.dy = 0;
 
       // 射擊
       if (game.player.fireCd > 0) game.player.fireCd--;
@@ -3728,7 +3807,7 @@
 
     function cycleFont() {
       currentFontIdx = (currentFontIdx + 1) % FONTS.length;
-      document.getElementById('btn-font').textContent = `字型：${FONTS[currentFontIdx].name} (T)`;
+      document.getElementById('btn-font').innerHTML = `字型：${FONTS[currentFontIdx].name}<span class="kbd"> (T)</span>`;
       sfx.blip();
     }
 
@@ -3753,6 +3832,10 @@
           else wrapper.classList.add('is-fullscreen');
         } catch (e) {
           wrapper.classList.add('is-fullscreen');
+        }
+        // 手機進入全螢幕時順便鎖定橫向（Android 支援；iPhone 不支援時略過）
+        if (IS_TOUCH && document.fullscreenElement && screen.orientation && screen.orientation.lock && Math.min(screen.width, screen.height) < 600) {
+          screen.orientation.lock('landscape').catch(() => {});
         }
       }
       setTimeout(resizeCanvas, 80);
@@ -3842,7 +3925,7 @@
     const btnAutoFire = document.getElementById('btn-autofire');
     btnAutoFire.addEventListener('click', () => {
       game.autoFire = !game.autoFire;
-      btnAutoFire.textContent = game.autoFire ? '自動射：開 (F)' : '自動射：關 (F)';
+      btnAutoFire.innerHTML = (game.autoFire ? '自動射：開' : '自動射：關') + '<span class="kbd"> (F)</span>';
       sfx.blip();
     });
 
@@ -3858,17 +3941,30 @@
     });
 
     // 手機觸控按鈕
+    // 用 touchstart 立刻反應：一手拖曳移動時，另一手點按鈕也一定有作用（click 在多指操作時可能不觸發）
     const btnTouchLock = document.getElementById('btn-touch-lock');
-    btnTouchLock.addEventListener('touchstart', e => { e.preventDefault(); startLockOn(); });
-    btnTouchLock.addEventListener('touchend', e => { e.preventDefault(); releaseLockOn(); });
-    btnTouchLock.addEventListener('touchcancel', () => releaseLockOn());
-    document.getElementById('btn-touch-pause').addEventListener('click', togglePause);
-    document.getElementById('btn-touch-capture').addEventListener('click', triggerCaptureOrDetonate);
+    const pressOn = el => el.classList.add('is-pressed');
+    const pressOff = el => el.classList.remove('is-pressed');
+    btnTouchLock.addEventListener('touchstart', e => { e.preventDefault(); sfx.init(); pressOn(btnTouchLock); startLockOn(); buzz(15); });
+    btnTouchLock.addEventListener('touchend', e => { e.preventDefault(); pressOff(btnTouchLock); releaseLockOn(); });
+    btnTouchLock.addEventListener('touchcancel', () => { pressOff(btnTouchLock); releaseLockOn(); });
+    const bindTap = (el, fn) => {
+      el.addEventListener('touchstart', e => { e.preventDefault(); sfx.init(); pressOn(el); fn(); });
+      el.addEventListener('touchend', () => pressOff(el));
+      el.addEventListener('touchcancel', () => pressOff(el));
+      el.addEventListener('click', fn);   // 滑鼠／觸控筆
+    };
+    bindTap(document.getElementById('btn-touch-pause'), togglePause);
+    bindTap(document.getElementById('btn-touch-capture'), triggerCaptureOrDetonate);
+    // 暫停選單裡的音效、全螢幕（手機橫放時下方快捷列會藏起來）
+    document.getElementById('btn-pause-mute').addEventListener('click', () => document.getElementById('btn-mute').click());
+    document.getElementById('btn-pause-fs').addEventListener('click', toggleFullscreen);
 
     // 滑鼠與觸控操作畫布
     canvas.addEventListener('contextmenu', e => e.preventDefault());
 
     canvas.addEventListener('mousemove', e => {
+      if (performance.now() - touchDrag.lastTouch < 800) return;   // 觸控後補發的假滑鼠事件
       const pos = getCanvasCoords(e.clientX, e.clientY);
       game.mouse.x = pos.x;
       game.mouse.y = pos.y;
@@ -3876,6 +3972,7 @@
     });
 
     canvas.addEventListener('mousedown', e => {
+      if (performance.now() - touchDrag.lastTouch < 800) return;
       sfx.init();
       if (game.mode === 'intro') { game.mode = 'playing'; return; }
       if (game.mode !== 'playing') return;
@@ -3892,25 +3989,42 @@
       if (e.button === 2) { game.mouse.right = false; releaseLockOn(); }
     });
 
+    // 觸控拖曳：只追蹤「在戰場上按下」的那根手指（按「狙」「捕」的另一根手指不會干擾）
+    // 戰機依手指滑動的距離移動（相對拖曳），手指可以放在戰機後方或下方，不會擋住視線
+    const TOUCH_SENS = 1.25;
     canvas.addEventListener('touchstart', e => {
       sfx.init();
+      touchDrag.lastTouch = performance.now();
       if (game.mode === 'intro') { game.mode = 'playing'; return; }
-      if (e.touches.length > 0) {
-        const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
-        game.mouse.x = pos.x;
-        game.mouse.y = pos.y;
-        game.mouse.active = true;
-      }
+      if (touchDrag.id !== null) return;
+      const t = e.changedTouches[0];
+      const pos = getCanvasCoords(t.clientX, t.clientY);
+      touchDrag.id = t.identifier;
+      touchDrag.lastX = pos.x;
+      touchDrag.lastY = pos.y;
+      game.mouse.active = false;
     }, { passive: true });
 
     canvas.addEventListener('touchmove', e => {
-      if (e.touches.length > 0) {
-        const pos = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
-        game.mouse.x = pos.x;
-        game.mouse.y = pos.y;
-        game.mouse.active = true;
+      for (const t of e.changedTouches) {
+        if (t.identifier !== touchDrag.id) continue;
+        const pos = getCanvasCoords(t.clientX, t.clientY);
+        if (game.mode === 'playing') {   // 暫停時不累積，免得繼續時戰機瞬移
+          touchDrag.dx += (pos.x - touchDrag.lastX) * TOUCH_SENS;
+          touchDrag.dy += (pos.y - touchDrag.lastY) * TOUCH_SENS;
+        }
+        touchDrag.lastX = pos.x;
+        touchDrag.lastY = pos.y;
       }
+      game.mouse.active = false;
     }, { passive: true });
+
+    const endTouchDrag = e => {
+      touchDrag.lastTouch = performance.now();
+      for (const t of e.changedTouches) if (t.identifier === touchDrag.id) touchDrag.id = null;
+    };
+    canvas.addEventListener('touchend', endTouchDrag, { passive: true });
+    canvas.addEventListener('touchcancel', endTouchDrag, { passive: true });
 
     // 鍵盤操作（避免 WASD 與快捷鍵衝突）
     window.addEventListener('keydown', e => {
@@ -3934,7 +4048,7 @@
       if (e.code === 'KeyI' && game.mode !== 'intro') openDex();
       if (e.code === 'KeyF' && game.mode === 'playing') {
         game.autoFire = !game.autoFire;
-        btnAutoFire.textContent = game.autoFire ? '自動射：開 (F)' : '自動射：關 (F)';
+        btnAutoFire.innerHTML = (game.autoFire ? '自動射：開' : '自動射：關') + '<span class="kbd"> (F)</span>';
       }
       if (e.code === 'KeyV' && game.mode === 'playing') startLockOn();
       if ((e.code === 'KeyB' || e.code === 'KeyZ') && game.mode === 'playing') triggerCaptureOrDetonate();
