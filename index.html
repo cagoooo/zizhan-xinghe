@@ -268,6 +268,10 @@
     }
     .dex-tab.tab-new { position: relative; }
     .dex-tab.tab-new::after { content: ''; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
+    #dex-grid { align-content: start; }
+    .dex-word { margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(148, 163, 184, 0.3); font-size: 12px; line-height: 1.5; color: #e2e8f0; }
+    .dex-word b { color: #fde68a; }
+    .dex-zhuyin { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; font-weight: 700; letter-spacing: 0.08em; }
     .dex-new { margin-left: 6px; padding: 0 6px; border-radius: 6px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 900; letter-spacing: 0.05em; vertical-align: 1px; }
 
     /* 手機虛擬操作列 */
@@ -607,6 +611,8 @@
       .overlay .text-5xl { font-size: clamp(42px, 5.4cqw, 80px); }
       .overlay .retro-btn.text-sm { padding: clamp(8px, 1cqw, 14px) clamp(18px, 2.2cqw, 30px) !important; }
       #dex-grid { gap: clamp(6px, 0.9cqw, 12px); }
+      .dex-word { font-size: clamp(12px, 1.15cqw, 17px); }
+      .dex-card > div:first-child { width: clamp(40px, 3.8cqw, 64px); height: clamp(40px, 3.8cqw, 64px); font-size: clamp(24px, 2.4cqw, 40px); }
     }
     @container stage (min-width: 1200px) {
       #dex-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
@@ -734,7 +740,7 @@
         <div class="w-full max-w-3xl flex items-center justify-between border-b border-slate-700 pb-2 mb-2">
           <div class="text-left">
             <h2 class="text-lg sm:text-xl font-black text-amber-300">敵機捕獲圖鑑 <span id="dex-progress" class="text-xs text-cyan-300 font-mono ml-2">0 / 0</span></h2>
-            <p class="text-[10px] text-slate-400">收錄第一～八幕全部可捕獲與不可捕獲敵機（捕獲紀錄自動保存）</p>
+            <p class="text-[10px] text-slate-400">收錄第一～八幕全部敵機，還能認識每個字的注音和意思（捕獲紀錄自動保存）</p>
           </div>
           <button id="btn-dex-close" class="retro-btn bg-slate-700 text-white px-3 py-1.5 text-xs">關閉 (I)</button>
         </div>
@@ -1302,6 +1308,88 @@
     }
 
     let currentDexTab = 1;
+    // 圖鑑「認識這個字」：注音、常見詞語、白話意思（給國小學生看）
+    const DEX_WORDS = {
+      '兵': ['ㄅㄧㄥ', '士兵', '拿著武器保衛國家的人'],
+      '卒': ['ㄗㄨˊ', '小卒', '地位最低的小兵'],
+      '盾': ['ㄉㄨㄣˋ', '盾牌', '擋住刀箭、保護身體的板子'],
+      '母': ['ㄇㄨˇ', '母親', '媽媽；也指能生出小東西的'],
+      '仔': ['ㄗㄞˇ', '豬仔', '剛出生、小小的動物'],
+      '護': ['ㄏㄨˋ', '保護', '照顧好、不讓別人傷害'],
+      '謀': ['ㄇㄡˊ', '計謀', '動腦筋想出來的辦法'],
+      '阱': ['ㄐㄧㄥˇ', '陷阱', '挖好讓獵物掉進去的坑'],
+      '躍': ['ㄩㄝˋ', '跳躍', '用力往上或往前跳'],
+      '哨': ['ㄕㄠˋ', '哨兵', '站在前方守望、放風的人'],
+      '突': ['ㄊㄨˊ', '突擊', '忽然衝出來；也有「突然」的意思'],
+      '昌': ['ㄔㄤ', '昌盛', '興旺；這個字由兩個「日」組成'],
+      '日': ['ㄖˋ', '日出', '太陽；也指一天'],
+      '狂': ['ㄎㄨㄤˊ', '瘋狂', '不受控制、很猛烈'],
+      '斥': ['ㄔˋ', '排斥', '把別人推開、趕走'],
+      '猛': ['ㄇㄥˇ', '兇猛', '力氣很大、很兇'],
+      '獵': ['ㄌㄧㄝˋ', '打獵', '追捕野獸'],
+      '蛋': ['ㄉㄢˋ', '雞蛋', '鳥或蛇生下來、會孵出小寶寶的卵'],
+      '晶': ['ㄐㄧㄥ', '水晶', '亮晶晶的；這個字由三個「日」組成'],
+      '葉': ['ㄧㄝˋ', '樹葉', '長在樹枝上、扁扁綠綠的部分'],
+      '刺': ['ㄘˋ', '尖刺', '尖尖的、會扎人的東西'],
+      '梟': ['ㄒㄧㄠ', '梟鳥', '貓頭鷹一類、晚上出來的鳥'],
+      '菇': ['ㄍㄨ', '香菇', '長在潮濕地方、像小傘的菌類'],
+      '藤': ['ㄊㄥˊ', '藤蔓', '會攀爬、纏繞的長長莖'],
+      '鼠': ['ㄕㄨˇ', '老鼠', '牙齒尖、跑得很快的小動物'],
+      '猿': ['ㄩㄢˊ', '猿猴', '像猴子但沒有尾巴的動物'],
+      '蛇': ['ㄕㄜˊ', '毒蛇', '身體長長、沒有腳的爬蟲'],
+      '蛙': ['ㄨㄚ', '青蛙', '會跳、會呱呱叫的動物'],
+      '蝠': ['ㄈㄨˊ', '蝙蝠', '晚上出來飛、會倒掛的動物'],
+      '芽': ['ㄧㄚˊ', '發芽', '植物剛長出來的嫩苗'],
+      '花': ['ㄏㄨㄚ', '花朵', '植物開出來、五顏六色的部分'],
+      '狐': ['ㄏㄨˊ', '狐狸', '尾巴蓬蓬、很聰明的動物'],
+      '雀': ['ㄑㄩㄝˋ', '麻雀', '小小的、常在地上跳的鳥'],
+      '狼': ['ㄌㄤˊ', '野狼', '成群打獵、會嚎叫的動物'],
+      '熊': ['ㄒㄩㄥˊ', '黑熊', '身體壯大、毛很多的動物'],
+      '栗': ['ㄌㄧˋ', '栗子', '外殼長滿刺、裡面可以吃的果實'],
+      '魂': ['ㄏㄨㄣˊ', '靈魂', '看不見、摸不到的精神'],
+      '魄': ['ㄆㄛˋ', '氣魄', '魂魄；也指做事的膽量'],
+      '厄': ['ㄜˋ', '厄運', '倒楣、不幸的事'],
+      '毒': ['ㄉㄨˊ', '毒藥', '會傷害身體的東西'],
+      '骨': ['ㄍㄨˇ', '骨頭', '身體裡支撐我們的硬東西'],
+      '咒': ['ㄓㄡˋ', '咒語', '故事裡唸了會有魔力的話'],
+      '骸': ['ㄏㄞˊ', '骸骨', '人或動物留下的骨頭'],
+      '喜': ['ㄒㄧˇ', '歡喜', '高興、快樂'],
+      '怒': ['ㄋㄨˋ', '憤怒', '非常生氣'],
+      '欲': ['ㄩˋ', '欲望', '很想要得到'],
+      '哀': ['ㄞ', '悲哀', '難過、傷心'],
+      '愛': ['ㄞˋ', '愛心', '喜歡、關心別人'],
+      '懼': ['ㄐㄩˋ', '恐懼', '害怕'],
+      '惡': ['ㄜˋ', '惡人', '壞的、不好的'],
+      '影': ['ㄧㄥˇ', '影子', '光被擋住時地上黑黑的形狀'],
+      '鬼': ['ㄍㄨㄟˇ', '鬼怪', '故事裡飄來飄去的幽靈'],
+      '魚': ['ㄩˊ', '魚兒', '住在水裡、用鰓呼吸的動物'],
+      '蟹': ['ㄒㄧㄝˋ', '螃蟹', '有大鉗子、橫著走的動物'],
+      '蛸': ['ㄒㄧㄠ', '螵蛸', '中文指螳螂的卵；日文裡是「章魚」，所以會噴墨汁'],
+      '鯊': ['ㄕㄚ', '鯊魚', '牙齒尖利的大魚'],
+      '泡': ['ㄆㄠˋ', '泡泡', '水裡圓圓、會破掉的小氣球'],
+      '渦': ['ㄨㄛ', '漩渦', '水流轉圈圈的地方'],
+      '鳥': ['ㄋㄧㄠˇ', '小鳥', '有翅膀、有羽毛、會飛的動物'],
+      '鷹': ['ㄧㄥ', '老鷹', '眼睛銳利、會抓獵物的大鳥'],
+      '雲': ['ㄩㄣˊ', '白雲', '飄在天空、由小水滴聚成的'],
+      '雷': ['ㄌㄟˊ', '打雷', '下雨時轟隆隆的聲音'],
+      '嵐': ['ㄌㄢˊ', '山嵐', '中文指山裡的霧氣；日文裡是「暴風」'],
+      '火': ['ㄏㄨㄛˇ', '火焰', '會發光發熱、會燒東西'],
+      '炎': ['ㄧㄢˊ', '炎熱', '很熱；兩個「火」疊在一起'],
+      '岩': ['ㄧㄢˊ', '岩石', '又大又硬的石頭'],
+      '爆': ['ㄅㄠˋ', '爆炸', '突然炸開、發出巨響'],
+      '熔': ['ㄖㄨㄥˊ', '熔化', '用高溫把固體變成液體'],
+      '星': ['ㄒㄧㄥ', '星星', '夜空中一閃一閃的光點'],
+      '彗': ['ㄏㄨㄟˋ', '彗星', '拖著長尾巴的星'],
+      '隕': ['ㄩㄣˇ', '隕石', '從天上掉下來的石頭'],
+      '銀': ['ㄧㄣˊ', '銀河', '白色的金屬；也指天上的銀河'],
+      '黑': ['ㄏㄟ', '黑暗', '沒有光的顏色'],
+      '光': ['ㄍㄨㄤ', '光明', '讓我們看得見東西的亮光'],
+      '闇': ['ㄢˋ', '幽闇', '黑暗、不明亮，和「暗」意思一樣'],
+      '虛': ['ㄒㄩ', '虛空', '空空的、不是真的'],
+      '無': ['ㄨˊ', '無限', '沒有'],
+      '終': ['ㄓㄨㄥ', '終點', '結束、最後'],
+    };
+
     function renderDex(stageTab = currentDexTab) {
       currentDexTab = stageTab;
       const grid = document.getElementById('dex-grid');
@@ -1321,6 +1409,8 @@
       grid.innerHTML = list.map(([ch, info]) => {
         const isCap = game.capturedSet.has(ch);
         const newTag = dexNew.has(ch) ? '<span class="dex-new">NEW</span>' : '';
+        const wd = DEX_WORDS[ch];
+        const word = wd ? `<div class="dex-word"><span class="dex-zhuyin">${wd[0]}</span><b>${wd[1]}</b>：${wd[2]}</div>` : '';
         const badge = !info.capturable
           ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">不可捕獲</span>'
           : (isCap
@@ -1337,6 +1427,7 @@
                 ${badge}
               </div>
               <div class="text-[11px] text-slate-300 truncate" title="${info.fireLabel}">${info.fireLabel}</div>
+              ${word}
             </div>
           </div>
         `;
