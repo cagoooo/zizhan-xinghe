@@ -272,6 +272,17 @@
     .dex-word { margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(148, 163, 184, 0.3); font-size: 12px; line-height: 1.5; color: #e2e8f0; }
     .dex-word b { color: #fde68a; }
     .dex-zhuyin { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; font-weight: 700; letter-spacing: 0.08em; }
+    .dex-say { position: relative; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+    .dex-say:hover, .dex-say:focus-visible { box-shadow: 0 0 0 2px #38bdf8; outline: none; }
+    .dex-say::after { content: '🔊'; position: absolute; right: -6px; bottom: -6px; font-size: 11px; line-height: 1; padding: 2px; border-radius: 999px; background: #0f172a; border: 1px solid #334155; }
+    .dex-say.speaking { transform: scale(1.12); box-shadow: 0 0 14px rgba(56, 189, 248, 0.8); }
+    .no-speech .dex-say { cursor: default; }
+    .no-speech .dex-say::after { display: none; }
+    #dex-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (min-width: 600px) { #dex-tabs { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+    #dex-tabs .dex-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.2; white-space: nowrap; padding: 4px 2px !important; }
+    .tab-count { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; opacity: 0.75; font-size: 0.92em; }
+    .dex-tab.tab-done .tab-count { color: #34d399; opacity: 1; }
     .dex-new { margin-left: 6px; padding: 0 6px; border-radius: 6px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 900; letter-spacing: 0.05em; vertical-align: 1px; }
 
     /* 手機虛擬操作列 */
@@ -612,7 +623,7 @@
       .overlay .retro-btn.text-sm { padding: clamp(8px, 1cqw, 14px) clamp(18px, 2.2cqw, 30px) !important; }
       #dex-grid { gap: clamp(6px, 0.9cqw, 12px); }
       .dex-word { font-size: clamp(12px, 1.15cqw, 17px); }
-      .dex-card > div:first-child { width: clamp(40px, 3.8cqw, 64px); height: clamp(40px, 3.8cqw, 64px); font-size: clamp(24px, 2.4cqw, 40px); }
+      .dex-card > .dex-say { width: clamp(40px, 3.8cqw, 64px); height: clamp(40px, 3.8cqw, 64px); font-size: clamp(24px, 2.4cqw, 40px); }
     }
     @container stage (min-width: 1200px) {
       #dex-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
@@ -740,19 +751,19 @@
         <div class="w-full max-w-3xl flex items-center justify-between border-b border-slate-700 pb-2 mb-2">
           <div class="text-left">
             <h2 class="text-lg sm:text-xl font-black text-amber-300">敵機捕獲圖鑑 <span id="dex-progress" class="text-xs text-cyan-300 font-mono ml-2">0 / 0</span></h2>
-            <p class="text-[10px] text-slate-400">收錄第一～八幕全部敵機，還能認識每個字的注音和意思（捕獲紀錄自動保存）</p>
+            <p class="text-[10px] text-slate-400">收錄第一～八幕全部敵機，還能認識每個字的注音和意思，點大字可以聽讀音（捕獲紀錄自動保存）</p>
           </div>
           <button id="btn-dex-close" class="retro-btn bg-slate-700 text-white px-3 py-1.5 text-xs">關閉 (I)</button>
         </div>
-        <div class="w-full max-w-3xl flex flex-wrap gap-1.5 mb-2 text-[11px]">
-          <button data-dextab="1" class="dex-tab stage-btn selected px-2.5 py-1 text-cyan-200 font-bold">一・都城</button>
-          <button data-dextab="2" class="dex-tab stage-btn px-2.5 py-1 text-emerald-200 font-bold">二・樹海</button>
-          <button data-dextab="3" class="dex-tab stage-btn px-2.5 py-1 text-purple-200 font-bold">三・冥府</button>
-          <button data-dextab="4" class="dex-tab stage-btn px-2.5 py-1 text-sky-300 font-bold">四・深海</button>
-          <button data-dextab="5" class="dex-tab stage-btn px-2.5 py-1 text-amber-200 font-bold">五・天空</button>
-          <button data-dextab="6" class="dex-tab stage-btn px-2.5 py-1 text-orange-300 font-bold">六・熔岩</button>
-          <button data-dextab="7" class="dex-tab stage-btn px-2.5 py-1 text-indigo-300 font-bold">七・星海</button>
-          <button data-dextab="8" class="dex-tab stage-btn px-2.5 py-1 text-yellow-300 font-bold">八・根源</button>
+        <div id="dex-tabs" class="w-full max-w-3xl gap-1.5 mb-2 text-[11px]">
+          <button data-dextab="1" class="dex-tab stage-btn selected px-2.5 py-1 text-cyan-200 font-bold">一・都城<span class="tab-count"></span></button>
+          <button data-dextab="2" class="dex-tab stage-btn px-2.5 py-1 text-emerald-200 font-bold">二・樹海<span class="tab-count"></span></button>
+          <button data-dextab="3" class="dex-tab stage-btn px-2.5 py-1 text-purple-200 font-bold">三・冥府<span class="tab-count"></span></button>
+          <button data-dextab="4" class="dex-tab stage-btn px-2.5 py-1 text-sky-300 font-bold">四・深海<span class="tab-count"></span></button>
+          <button data-dextab="5" class="dex-tab stage-btn px-2.5 py-1 text-amber-200 font-bold">五・天空<span class="tab-count"></span></button>
+          <button data-dextab="6" class="dex-tab stage-btn px-2.5 py-1 text-orange-300 font-bold">六・熔岩<span class="tab-count"></span></button>
+          <button data-dextab="7" class="dex-tab stage-btn px-2.5 py-1 text-indigo-300 font-bold">七・星海<span class="tab-count"></span></button>
+          <button data-dextab="8" class="dex-tab stage-btn px-2.5 py-1 text-yellow-300 font-bold">八・根源<span class="tab-count"></span></button>
         </div>
         <div id="dex-grid" class="dex-scroll w-full max-w-3xl flex-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5 pr-1 text-left"></div>
       </div>
@@ -1405,6 +1416,13 @@
       document.querySelectorAll('.dex-tab').forEach(btn => {
         const st = Number(btn.dataset.dextab);
         btn.classList.toggle('tab-new', st !== stageTab && [...dexNew].some(c => ENEMY_DB[c] && ENEMY_DB[c].stage === st));
+        const cap = allCapturable.filter(([, v]) => v.stage === st);
+        const got = cap.filter(([k]) => game.capturedSet.has(k)).length;
+        const done = cap.length > 0 && got === cap.length;
+        btn.classList.toggle('tab-done', done);
+        const cnt = btn.querySelector('.tab-count');
+        if (cnt) cnt.textContent = done ? '✓' : `${got}/${cap.length}`;
+        btn.setAttribute('aria-label', btn.firstChild.textContent.trim() + (done ? '，全部捕獲' : `，已捕獲 ${got} 個，共 ${cap.length} 個`));
       });
       grid.innerHTML = list.map(([ch, info]) => {
         const isCap = game.capturedSet.has(ch);
@@ -1418,9 +1436,7 @@
             : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">未捕獲</span>');
         return `
           <div class="dex-card ${isCap ? 'captured' : ''} p-2 flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center text-2xl font-black shrink-0" style="color:${info.color}">
-              ${ch}
-            </div>
+            <button type="button" class="dex-say w-10 h-10 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center text-2xl font-black shrink-0" style="color:${info.color}" data-say="${ch}" aria-label="唸出「${ch}」">${ch}</button>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-xs font-bold text-white">${info.posLabel}${newTag}</span>
@@ -1437,6 +1453,41 @@
       list.forEach(([ch]) => { if (dexNew.delete(ch)) seen = true; });
       if (seen) { saveDexNew(); updateDexBadges(); }
     }
+
+    // 圖鑑朗讀：點大字唸出「字＋詞語」（瀏覽器內建語音，不用網路金鑰）
+    const CAN_SPEAK = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
+    let zhVoice = null;
+    function pickZhVoice() {
+      if (!CAN_SPEAK) return;
+      const vs = speechSynthesis.getVoices();
+      zhVoice = vs.find(v => /zh[-_]TW/i.test(v.lang)) || vs.find(v => /zh[-_](HK|Hant)/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null;
+    }
+    if (CAN_SPEAK) { pickZhVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickZhVoice); }
+    function sayGlyph(ch, btn) {
+      if (!CAN_SPEAK) return;
+      const wd = DEX_WORDS[ch];
+      const text = wd ? `${ch}，${wd[1]}的${ch}` : ch;
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = zhVoice ? zhVoice.lang : 'zh-TW';
+        if (zhVoice) u.voice = zhVoice;
+        u.rate = 0.85;
+        document.querySelectorAll('.dex-say.speaking').forEach(b => b.classList.remove('speaking'));
+        if (btn) {
+          btn.classList.add('speaking');
+          const off = () => btn.classList.remove('speaking');
+          u.onend = off; u.onerror = off;
+          setTimeout(off, 4000);
+        }
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+    document.getElementById('dex-grid').addEventListener('click', e => {
+      const b = e.target.closest('.dex-say');
+      if (b) sayGlyph(b.dataset.say, b);
+    });
+    if (!CAN_SPEAK) document.getElementById('dex-grid').classList.add('no-speech');
 
     // 圖鑑按鈕上的紅點：顯示有幾個新收錄還沒看
     function updateDexBadges() {
@@ -1463,6 +1514,7 @@
     }
 
     function closeDex() {
+      if (CAN_SPEAK) { try { speechSynthesis.cancel(); } catch (e) {} }
       if (game.prevModeBeforeDex === 'playing') {
         resumePlay();
       } else {
@@ -1937,7 +1989,7 @@
         dexNew.add(enemy.char);
         saveDexNew();
         updateDexBadges();
-        spawnFloatingText(enemy.x, enemy.y - 52, '圖鑑新收錄！', '#fde047', 20, 90);
+        spawnFloatingText(enemy.x, enemy.y - 52, DEX_WORDS[enemy.char] ? `新收錄：${DEX_WORDS[enemy.char][1]}` : '圖鑑新收錄！', '#fde047', 20, 90);
         sfx.newEntry();
       }
       try { localStorage.setItem('zizhan_dex', JSON.stringify([...game.capturedSet])); } catch (e) {}
