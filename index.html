@@ -257,6 +257,19 @@
     .run-stats b { color: #fde047; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
     .overlay button:disabled { opacity: 0.55; cursor: default; }
 
+    /* 圖鑑新收錄：按鈕紅點、分頁小點、卡片 NEW */
+    .has-new { position: relative; }
+    .has-new::after {
+      content: attr(data-new);
+      position: absolute; top: -7px; right: -7px;
+      min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+      background: #ef4444; color: #fff; font-size: 12px; font-weight: 900; line-height: 20px; text-align: center;
+      box-shadow: 0 0 0 2px #020617; pointer-events: none;
+    }
+    .dex-tab.tab-new { position: relative; }
+    .dex-tab.tab-new::after { content: ''; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
+    .dex-new { margin-left: 6px; padding: 0 6px; border-radius: 6px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 900; letter-spacing: 0.05em; vertical-align: 1px; }
+
     /* 手機虛擬操作列 */
     @media (hover: hover) and (pointer: fine) {
       #mobile-controls {
@@ -893,11 +906,12 @@
     // 遊戲座標仍是 960×540，只是用 setTransform 等比例放大繪製
     // 畫面小（手機）時敵彈畫大一點比較看得清楚；中彈範圍不變，所以不會變難
     let bulletVis = 1;
+    let lowFx = false;   // 省電畫質（見下方「效能保護」）：解析度降低、關掉發光
     function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, lowFx ? 1.25 : 2);
       const cssW = canvas.getBoundingClientRect().width || W;
       bulletVis = cssW < 700 ? 1.25 : (cssW < 900 ? 1.12 : 1);
-      const k = Math.max(1, Math.min(cssW * dpr, 3200) / W);
+      const k = Math.max(1, Math.min(cssW * dpr, lowFx ? 1600 : 3200) / W);
       const pw = Math.round(W * k);
       const ph = Math.round(H * k);
       if (canvas.width !== pw || canvas.height !== ph) {
@@ -1009,6 +1023,9 @@
       }
       bossEscape() {
         [440, 392, 349, 293].forEach((f, i) => setTimeout(() => this.tone(f, 'sawtooth', 0.18, 0.09), i * 110));
+      }
+      newEntry() {
+        [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.12, 0.08), 180 + i * 70));
       }
     }
 
@@ -1149,10 +1166,15 @@
     const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     let savedHigh = 0;
     let savedDex = [];
+    let savedDexNew = [];
     try {
       savedHigh = Number(localStorage.getItem('zizhan_high') || 0);
       savedDex = JSON.parse(localStorage.getItem('zizhan_dex') || '[]');
+      savedDexNew = JSON.parse(localStorage.getItem('zizhan_dex_new') || '[]');
     } catch (e) {}
+    // 新收錄、還沒在圖鑑裡看過的字（圖鑑按鈕會亮紅點，卡片標 NEW）
+    const dexNew = new Set(Array.isArray(savedDexNew) ? savedDexNew : []);
+    function saveDexNew() { try { localStorage.setItem('zizhan_dex_new', JSON.stringify([...dexNew])); } catch (e) {} }
 
     const game = {
       mode: 'title', // title | intro | playing | paused | victory | gameover
@@ -1292,8 +1314,13 @@
       });
 
       const list = Object.entries(ENEMY_DB).filter(([, v]) => v.stage === stageTab);
+      document.querySelectorAll('.dex-tab').forEach(btn => {
+        const st = Number(btn.dataset.dextab);
+        btn.classList.toggle('tab-new', st !== stageTab && [...dexNew].some(c => ENEMY_DB[c] && ENEMY_DB[c].stage === st));
+      });
       grid.innerHTML = list.map(([ch, info]) => {
         const isCap = game.capturedSet.has(ch);
+        const newTag = dexNew.has(ch) ? '<span class="dex-new">NEW</span>' : '';
         const badge = !info.capturable
           ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">不可捕獲</span>'
           : (isCap
@@ -1306,7 +1333,7 @@
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-bold text-white">${info.posLabel}</span>
+                <span class="text-xs font-bold text-white">${info.posLabel}${newTag}</span>
                 ${badge}
               </div>
               <div class="text-[11px] text-slate-300 truncate" title="${info.fireLabel}">${info.fireLabel}</div>
@@ -1314,6 +1341,21 @@
           </div>
         `;
       }).join('');
+      // 這一頁的新收錄已經看到了，下次打開就不再標 NEW
+      let seen = false;
+      list.forEach(([ch]) => { if (dexNew.delete(ch)) seen = true; });
+      if (seen) { saveDexNew(); updateDexBadges(); }
+    }
+
+    // 圖鑑按鈕上的紅點：顯示有幾個新收錄還沒看
+    function updateDexBadges() {
+      const n = dexNew.size;
+      ['btn-title-dex', 'btn-pause-dex', 'btn-dex', 'footer-dex'].forEach(id => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.classList.toggle('has-new', n > 0);
+        b.dataset.new = n > 9 ? '9+' : String(n);
+      });
     }
 
     function openDex() {
@@ -1323,7 +1365,8 @@
       }
       game.prevModeBeforeDex = game.mode;
       if (game.mode === 'playing') game.mode = 'paused';
-      renderDex(game.stage || 1);
+      const newStage = [...dexNew].map(c => ENEMY_DB[c] && ENEMY_DB[c].stage).filter(Boolean).sort((a, b) => a - b)[0];
+      renderDex(newStage || game.stage || 1);
       showOverlay('dex');
       sfx.blip();
     }
@@ -1796,8 +1839,16 @@
         rageStage: 1, // 「狂」專用 1~4 段大小
         fireCd: 0
       };
+      const firstTime = !game.capturedSet.has(enemy.char);
       game.capturedSet.add(enemy.char);
       game.run.captures++;
+      if (firstTime) {
+        dexNew.add(enemy.char);
+        saveDexNew();
+        updateDexBadges();
+        spawnFloatingText(enemy.x, enemy.y - 52, '圖鑑新收錄！', '#fde047', 20, 90);
+        sfx.newEntry();
+      }
       try { localStorage.setItem('zizhan_dex', JSON.stringify([...game.capturedSet])); } catch (e) {}
       sfx.captured();
       spawnFloatingText(enemy.x, enemy.y - 24, `捕獲「${enemy.char}」！`, '#34d399', 22, 60);
@@ -3898,6 +3949,28 @@
     let lastFrameTime = 0;
     let frameAcc = 0;
 
+    // 效能保護：較舊的平板或筆電畫不動時，自動降低畫布解析度並關掉「發光」效果，讓遊戲維持順暢
+    // 判斷方式：遊戲進行中連續 120 格，平均每格畫圖超過 10 毫秒（60 格／秒的預算是 16.7 毫秒）
+    // 網址加 ?fx=low 可強制開啟省電畫質
+    const PERF_WINDOW = 120;
+    const PERF_LIMIT_MS = 10;
+    let perfSum = 0, perfCount = 0;
+    function enableLowFx() {
+      if (lowFx) return;
+      lowFx = true;
+      try { Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get() { return 0; }, set() {} }); } catch (e) {}
+      resizeCanvas();
+    }
+    function samplePerf(ms) {
+      if (lowFx) return;
+      perfSum += ms; perfCount++;
+      if (perfCount >= PERF_WINDOW) {
+        if (perfSum / perfCount > PERF_LIMIT_MS) enableLowFx();
+        perfSum = 0; perfCount = 0;
+      }
+    }
+    if (/[?&]fx=low(&|$)/.test(location.search)) enableLowFx();
+
     function gameLoop(now = performance.now()) {
       requestAnimationFrame(gameLoop);
       if (!lastFrameTime) lastFrameTime = now;
@@ -3928,7 +4001,9 @@
       if (game.mode === 'title') {
         drawTitleBackground();
       } else if (game.mode === 'playing' || game.mode === 'paused' || game.mode === 'gameover' || game.mode === 'victory') {
+        const t0 = performance.now();
         drawPlaying();
+        if (game.mode === 'playing' && game.resumeCountdown <= 0 && !document.hidden) samplePerf(performance.now() - t0);
       }
 
       // 遊戲進行中隱藏網頁頁尾，讓畫面專心在戰場
@@ -4359,6 +4434,7 @@
       resizeCanvas();
       initBgLayers();
       updateHUD();
+      updateDexBadges();
       requestAnimationFrame(gameLoop);
     };
   </script>
