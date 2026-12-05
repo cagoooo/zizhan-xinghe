@@ -628,6 +628,115 @@
     @container stage (min-width: 1200px) {
       #dex-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
     }
+
+    /* ===================== 手機橫放：三欄滿版戰場（2026-12-05） ===================== */
+    /* 左欄＝戰況＋「狙」｜中間＝戰場（依看得到的高度放到最大）｜右欄＝暫停＋「捕」
+       一律用 100dvh（真正看得到的高度），iPhone Safari 有網址列、分頁列時也不會被切掉；
+       iPhone 不支援真正的全螢幕，這裡本身就是滿版，「全螢幕」改成教你隱藏工具列 */
+    @media (orientation: landscape) and (max-height: 520px) {
+      :root {
+        --ls-pl: max(6px, env(safe-area-inset-left));
+        --ls-pr: max(6px, env(safe-area-inset-right));
+        --ls-pb: max(4px, env(safe-area-inset-bottom));
+        --ls-gap: 6px;
+        --ls-btn-h: min(116px, 40dvh);
+        --ls-h: calc(100dvh - 4px - var(--ls-pb));
+        --ls-w: calc(100vw - var(--ls-pl) - var(--ls-pr));
+        --ls-cw-max: calc(var(--ls-h) * 16 / 9);
+        --ls-side: clamp(92px, calc((var(--ls-w) - var(--ls-cw-max)) / 2 - var(--ls-gap)), 210px);
+        --ls-cw: min(var(--ls-cw-max), calc(var(--ls-w) - 2 * var(--ls-side) - 2 * var(--ls-gap)));
+      }
+      html, body { overscroll-behavior: none; }
+      body { overflow: hidden; }
+      #game-wrapper,
+      #game-wrapper.is-fullscreen,
+      #game-wrapper:fullscreen,
+      #game-wrapper:-webkit-full-screen {
+        position: fixed !important; inset: 0 !important;
+        width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important;
+        margin: 0 !important;
+        padding: 4px var(--ls-pr) var(--ls-pb) var(--ls-pl) !important;
+        display: grid !important;
+        grid-template-columns: var(--ls-side) var(--ls-cw) var(--ls-side);
+        grid-template-rows: minmax(0, 1fr);
+        column-gap: var(--ls-gap); row-gap: 0;
+        justify-content: center; align-items: center;
+        background: radial-gradient(circle at 50% 20%, #0f172a 0%, #020617 70%, #000 100%) !important;
+        z-index: 30;
+      }
+      #game-wrapper > footer, #rotate-hint { display: none !important; }
+
+      /* 中間：戰場 */
+      #game-wrapper #canvas-container,
+      #game-wrapper.is-fullscreen #canvas-container,
+      #game-wrapper:fullscreen #canvas-container,
+      #game-wrapper:-webkit-full-screen #canvas-container {
+        grid-column: 2; grid-row: 1;
+        width: var(--ls-cw) !important; max-width: none !important; max-height: var(--ls-h) !important;
+        height: auto !important; margin: 0 !important; border-width: 1px; border-radius: 10px;
+      }
+
+      /* 左欄：戰況直排，只佔上半，下半留給「狙」 */
+      #game-wrapper > header {
+        grid-column: 1; grid-row: 1; align-self: start;
+        display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start;
+        gap: 3px; padding: 6px 7px !important; border-radius: 10px;
+        max-height: calc(var(--ls-h) - var(--ls-btn-h) - 8px); overflow: hidden;
+        font-size: 12px; line-height: 1.25;
+      }
+      #game-wrapper > header > div { flex-direction: column; flex-wrap: nowrap; align-items: stretch !important; gap: 3px !important; }
+      #game-wrapper > header > div:first-child > div:first-child { font-size: 14px; letter-spacing: 0.1em; text-align: center; }
+      #hud-stage { font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #hud-diff { align-self: center; font-size: 11px !important; padding: 0 8px !important; }
+      #game-wrapper > header .font-mono { font-family: 'Noto Sans TC', sans-serif; }
+      #game-wrapper > header .font-mono > div {
+        display: flex !important; justify-content: space-between; align-items: baseline; flex-wrap: wrap; column-gap: 4px;
+        background: rgba(15, 23, 42, 0.75); border-radius: 6px; padding: 1px 5px;
+      }
+      #game-wrapper > header .font-mono .text-\[11px\] { font-size: 11px !important; flex: none; }
+      #hud-score, #hud-highscore { font-size: 13px; font-family: ui-monospace, monospace; }
+      #hud-lives, #hud-capture { font-size: 12px; text-align: right; }
+      #hud-power { font-size: 11px; text-align: right; margin-left: auto; }
+
+      /* 兩側按鈕：寬度剛好等於側欄，不會蓋到戰場 */
+      #mobile-controls {
+        position: fixed; inset: 0; display: block !important; padding: 0;
+        pointer-events: none; z-index: 40;
+      }
+      #mobile-controls .touch-act {
+        position: fixed; bottom: var(--ls-pb); pointer-events: auto;
+        width: var(--ls-side) !important; max-width: none !important;
+        height: var(--ls-btn-h); min-height: 0 !important; padding: 4px !important; margin: 0;
+        flex-direction: column; gap: 2px; font-size: 12px; opacity: 0.95;
+      }
+      #mobile-controls .touch-act .ta-glyph { font-size: clamp(26px, 9dvh, 40px); }
+      #btn-touch-lock { left: var(--ls-pl); }
+      #btn-touch-capture { right: var(--ls-pr); }
+      #mobile-controls #btn-touch-pause {
+        display: block; position: fixed; top: 4px; right: var(--ls-pr); left: auto;
+        width: var(--ls-side); min-height: 44px; padding: 4px; font-size: 14px; pointer-events: auto;
+      }
+    }
+    /* 很矮的畫面（工具列沒收起來）：戰況只留最重要的 */
+    @media (orientation: landscape) and (max-height: 340px) {
+      #game-wrapper > header > div:first-child > div:first-child,
+      #hud-diff { display: none; }
+      #game-wrapper > header .font-mono > div:nth-child(2) { display: none !important; } /* 最高分 */
+    }
+    @media (orientation: landscape) and (max-height: 290px) {
+      #game-wrapper > header .font-mono > div:last-child { display: none !important; } /* 強化 */
+    }
+
+    /* iPhone 沒有真正的全螢幕：改成教學小視窗 */
+    #fs-tip {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 10002;
+      width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 20px); overflow: auto;
+      background: #0f172a; color: #e2e8f0; border: 1px solid #38bdf8; border-radius: 16px;
+      padding: 14px 18px; font-size: 15px; line-height: 1.6; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+    #fs-tip b { color: #fde047; }
+    #fs-tip ol { margin: 6px 0 10px; padding-left: 1.4em; list-style: decimal; }
+    #fs-tip button { width: 100%; min-height: 44px; border: 0; border-radius: 10px; font: 700 15px 'Noto Sans TC', sans-serif; background: linear-gradient(135deg, #fde047, #fb923c); color: #3b2a00; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -4241,6 +4350,23 @@
       try { history.pushState({ zizhanGame: 1 }, ''); backTrap = true; } catch (e) {}
     }
 
+    function showFullscreenTip() {
+      if (document.getElementById('fs-tip')) return;
+      const standalone = navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+      const tip = document.createElement('div');
+      tip.id = 'fs-tip';
+      tip.setAttribute('role', 'dialog');
+      tip.innerHTML = standalone
+        ? '<b>已經是全螢幕模式囉！</b><p style="margin:6px 0 10px">把手機橫放，戰場就會自動放到最大。</p><button type="button">知道了</button>'
+        : '<b>📱 iPhone 讓畫面更大的方法</b><ol>'
+          + '<li>把手機<b>橫放</b>，戰場會自動放到最大。</li>'
+          + '<li>點網址列旁的「<b>大小</b>」或「<b>≡</b>」圖示，選「<b>隱藏工具列</b>」，可以再多出一大塊畫面。</li>'
+          + '<li>最推薦：按「<b>分享</b>」→「<b>加入主畫面</b>」，之後從主畫面圖示打開，就是沒有網址列的全螢幕。</li>'
+          + '</ol><button type="button">知道了</button>';
+      tip.querySelector('button').addEventListener('click', () => tip.remove());
+      document.body.appendChild(tip);
+    }
+
     async function toggleFullscreen() {
       sfx.init();
       sfx.blip();
@@ -4255,6 +4381,10 @@
         wrapper.classList.remove('is-fullscreen');
       } else if (isCssFs) {
         wrapper.classList.remove('is-fullscreen');
+      } else if (IS_TOUCH && !wrapper.requestFullscreen && !wrapper.webkitRequestFullscreen) {
+        // iPhone Safari 不支援網頁全螢幕：橫放時本來就是滿版，改教使用者把工具列收起來
+        showFullscreenTip();
+        if (!window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches) wrapper.classList.add('is-fullscreen');
       } else {
         try {
           if (wrapper.requestFullscreen) await wrapper.requestFullscreen();
